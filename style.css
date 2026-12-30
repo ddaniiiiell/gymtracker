@@ -1190,3 +1190,248 @@ input:not([type="checkbox"]):not([type="file"]) {
     transition: none !important;
   }
 }
+
+/* Preset selection and exercise order */
+.hero-info {
+  min-width: 0;
+}
+.hero h2,
+.preset-caption,
+.library-select strong,
+.move-description {
+  overflow-wrap: anywhere;
+}
+.hero-actions,
+.preset-tools,
+.order-steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hero-actions {
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.hero .hero-actions .primary {
+  margin: 0;
+}
+.preset-caption {
+  color: var(--muted);
+  font-size: 13px;
+  margin: -3px 0 12px;
+}
+.library-row,
+.library-select,
+.preset-heading,
+.preset-options {
+  display: flex;
+  align-items: center;
+}
+.library-row {
+  gap: 9px;
+  border-top: 1px solid var(--line);
+}
+.library-select {
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 14px 2px;
+}
+.library-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: #303030;
+}
+.library-select[aria-pressed="true"] .library-mark {
+  color: #181818;
+  background: var(--accent);
+}
+.library-select small,
+.move-description small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.library-select strong {
+  font-size: 15px;
+}
+.form-foot.end {
+  justify-content: flex-end;
+}
+.preset-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  font-size: 13px;
+  color: #ddd;
+  min-height: 44px;
+  padding: 0 2px;
+  overflow-wrap: anywhere;
+}
+.preset-choice svg {
+  flex: none;
+}
+.preset-heading,
+.preset-options {
+  justify-content: space-between;
+  gap: 8px;
+}
+.preset-heading {
+  margin: 18px 0 8px;
+}
+.preset-heading h3 {
+  font: 600 22px var(--head);
+}
+.preset-values {
+  display: grid;
+  grid-template-columns: 0.8fr 1.15fr 1fr;
+  gap: 8px;
+}
+.preset-values label {
+  min-width: 0;
+}
+.preset-options {
+  flex-wrap: wrap;
+}
+.preset-options .checkbox {
+  margin: 0;
+}
+.preset-tools {
+  gap: 16px;
+}
+.order-list {
+  display: grid;
+  gap: 7px;
+}
+.order-row {
+  position: relative;
+  min-width: 0;
+  background: #222;
+  border: 1px solid #3a3a3a;
+  border-radius: 10px;
+}
+.order-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  min-height: 57px;
+}
+.order-grip,
+.order-step {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #c8c8c8;
+  border-radius: 6px;
+  min-width: 30px;
+  min-height: 36px;
+}
+.order-grip {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.order-grip:active {
+  cursor: grabbing;
+}
+.order-step:disabled {
+  opacity: 0.26;
+  cursor: default;
+}
+.order-step:not(:disabled):hover,
+.order-grip:hover {
+  background: #333;
+}
+.order-steps {
+  gap: 1px;
+}
+.move-description {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 6px 3px;
+}
+.move-description strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.move-description small {
+  grid-column: 1;
+  font-size: 11px;
+}
+.move-description svg {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  color: var(--muted);
+  margin: 0 5px;
+}
+.preset-fields {
+  border-top: 1px solid var(--line);
+  padding: 12px;
+}
+.reorder-session {
+  margin: 0 0 12px;
+}
+.order-row.is-dragging {
+  opacity: 0.4;
+}
+.order-row.drop-before::before,
+.order-row.drop-after::after {
+  content: "";
+  position: absolute;
+  height: 3px;
+  left: 2px;
+  right: 2px;
+  border-radius: 3px;
+  background: #fff;
+  pointer-events: none;
+}
+.order-row.drop-before::before {
+  top: -6px;
+}
+.order-row.drop-after::after {
+  bottom: -6px;
+}
+.order-ghost {
+  position: fixed;
+  z-index: 3;
+  pointer-events: none;
+  background: #efefef;
+  color: #161616;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 650;
+  box-shadow: 0 6px 22px #0008;
+  border-radius: 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .order-grip,
+  .order-step,
+  .move-description,
+  .library-row .icon-button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+@media (max-width: 360px) {
+  .order-steps {
+    flex-direction: column;
+    gap: 0;
+  }
+}

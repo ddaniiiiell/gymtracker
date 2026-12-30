@@ -3,6 +3,9 @@ const J = Journal;
 const main = document.querySelector("#main");
 const dialog = document.querySelector("#modal");
 const modal = document.querySelector("#modal-content");
+let presets = [],
+  activePreset = null,
+  orderingSession = false;
 let workouts = [],
   weights = [],
   draft = null,
@@ -66,18 +69,31 @@ function openDialog(html, type, focus) {
   dialog.scrollTop = 0;
   if (focus) modal.querySelector(focus)?.focus({ preventScroll: true });
 }
+function returnToWorkout() {
+  orderingSession = false;
+  renderWorkout();
+  modal.querySelector(".reorder-session")?.focus();
+}
 function closeDialog() {
   dialog.close();
 }
 dialog.addEventListener("close", () => {
   editor = "";
+  orderingSession = false;
+  presetDraft = null;
   draft = null;
   draftKey = "";
   originalRecord = null;
-  if (focusedBeforeModal?.isConnected)
-    focusedBeforeModal.focus({ preventScroll: true });
-  else main.focus({ preventScroll: true });
+  const opener = focusedBeforeModal;
   draw();
+  const match =
+    opener?.dataset.action &&
+    [...document.querySelectorAll("main [data-action]")].find(
+      (button) =>
+        button.dataset.action === opener.dataset.action &&
+        button.dataset.id === opener.dataset.id,
+    );
+  (opener?.isConnected ? opener : match || main).focus({ preventScroll: true });
 });
 const closeButton =
   '<button class="icon-button" data-action="close" aria-label="Close">' +
@@ -134,28 +150,34 @@ function activity() {
     <div class="weekdays"><span>Mon</span><span>Wed</span><span>Fri</span><span>Sun</span></div><div class="dots">${dots.join("")}</div></div>
     <div class="activity-key"><span><i></i>Rest</span><span><i></i>Trained</span></div></section>`;
 }
-function routineRows() {
-  return J.routine
+function routineRows(moves) {
+  return moves
     .map(
       (m, i) =>
-        `<div class="routine-row"><span class="move-no">${String(i + 1).padStart(2, "0")}</span><div><strong>${esc(m.name)}</strong><small>${m.count} sets × ${m.target} reps${m.sides === 2 ? " / side" : ""}</small></div><span class="load">${m.load ? m.load + " lb" : "BW"}</span></div>`,
+        `<div class="routine-row"><span class="move-no">${String(i + 1).padStart(2, "0")}</span><div><strong>${esc(m.name)}</strong><small>${m.count} ${m.count === 1 ? "set" : "sets"}${m.target ? " × " + esc(m.target) + " reps" : ""}${m.sides === 2 ? " / side" : ""}</small></div><span class="load">${m.load ? m.load + " lb" : "BW"}</span></div>`,
     )
     .join("");
 }
 function overview() {
   const current = weights[0],
     sum = workouts.reduce((s, w) => s + J.total(w), 0),
-    hasDraft = !!J.get("draft.new");
+    pending = activePreset && J.get(J.sessionDraftKey(activePreset.id))?.value;
+  const shown = pending || activePreset;
+  const sets =
+    shown?.moves.reduce(
+      (total, m) => total + (pending ? m.sets.length : m.count),
+      0,
+    ) || 0;
   return (
     pageHead("Training overview") +
     `<div class="lead-grid"><section class="hero">
-    <img id="terrain" src="./assets/ridgeline.webp" alt=""><div class="hero-info"><div class="eyebrow"><span class="eyebrow-line"></span> Current routine</div>
-    <h2>Full body strength</h2><p>4 exercises <span>·</span> 11 sets <span>·</span> Mon / Wed / Fri</p>
-    ${act("workout", (hasDraft ? "Resume workout" : "Start workout") + " " + icon("arrow", 17), "primary")}</div></section>${weekCard()}</div>
+    <img id="terrain" src="./assets/ridgeline.webp" alt=""><div class="hero-info"><div class="eyebrow"><span class="eyebrow-line"></span> ${pending ? "Workout in progress" : "Workout preset"}</div>
+    <h2>${esc(shown?.title || "Create your first preset")}</h2><p>${shown ? exerciseSummary(shown.moves.length, sets) : "Choose the exercises for your next workout."}${!pending && activePreset?.schedule ? " · " + esc(activePreset.schedule) : ""}</p>
+    <div class="hero-actions">${workoutButton()} ${act("presets", "Presets", "sub-button")}</div></div></section>${weekCard()}</div>
     <div class="stats">${stat("Weekly streak", J.streak(workouts), "wk", "Consecutive weeks trained", "flame")}
     ${stat("Total reps", number(sum), "", "Across all workouts", "reps")}
     ${stat("Body weight", current ? number(current.lb) : "—", "lb", current ? "Last logged " + fmtDate(current.date) : "Awaiting first weigh-in", "scale")}</div>
-    <div class="bottom-grid">${activity()}<section class="card routine-card"><div class="section-title"><h2>Your routine</h2><span class="micro">Full body</span></div>${routineRows()}</section></div>`
+    <div class="bottom-grid">${activity()}<section class="card routine-card"><div class="section-title"><h2>Your preset</h2>${activePreset ? act("edit-active", "Edit preset", "sub-button") : ""}</div>${activePreset ? `<p class="preset-caption">${esc(activePreset.title)}</p>${routineRows(activePreset.moves)}` : act("new-preset", "Create preset", "sub-button")}</section></div>`
   );
 }
 function emptyBox(symbol, title, text, button) {
@@ -173,7 +195,7 @@ function training() {
     .join("");
   return (
     pageHead("Training log") +
-    `<section class="card page-card"><div class="section-title"><h2>Workouts <small>${workouts.length}</small></h2>${act("workout", (J.get("draft.new") ? "Resume workout" : "Start workout") + " " + icon("arrow", 16), "primary")}</div>${rows || emptyBox("dumbbell", "Your first session starts here", "Log a set to begin your training history.", "")}</section>`
+    `<section class="card page-card"><div class="section-title"><h2>Workouts <small>${workouts.length}</small></h2>${workoutButton()}</div><div class="training-preset">${act("presets", icon("layers", 16) + esc(activePreset?.title || "Choose preset") + " ▾", "preset-choice")}</div>${rows || emptyBox("dumbbell", "Your first session starts here", "Log a set to begin your training history.", "")}</section>`
   );
 }
 function weightChart() {
@@ -213,6 +235,13 @@ function weightPage() {
 }
 function draw() {
   try {
+    presets = J.presets();
+    const selectedId = J.get("active-preset");
+    activePreset =
+      presets.find((p) => p.id === selectedId) ||
+      presets.find((p) => p.id === J.starter.id) ||
+      presets[0] ||
+      null;
     workouts = J.list("workout");
     weights = J.list("weight");
     const hash = location.hash.slice(1),
@@ -250,7 +279,12 @@ function startWorkout(id) {
     draw();
     return;
   }
-  draftKey = id ? "draft.edit." + id : "draft.new";
+  if (!id && !activePreset) {
+    openPresetEditor();
+    return;
+  }
+  orderingSession = false;
+  draftKey = id ? "draft.edit." + id : J.sessionDraftKey(activePreset.id);
   const saved = J.get(draftKey);
   originalRecord = stored ? JSON.stringify(stored) : null;
   draft =
@@ -258,7 +292,7 @@ function startWorkout(id) {
       ? saved.value
       : stored
         ? structuredClone(stored)
-        : J.newSession();
+        : J.newSession(activePreset);
   renderWorkout();
 }
 function saveDraft() {
@@ -267,6 +301,16 @@ function saveDraft() {
 }
 function renderWorkout() {
   const editing = !!originalRecord;
+  if (orderingSession) {
+    openDialog(
+      `<div class="modal-head"><h2 id="modal-title">Exercise order</h2>${closeButton}</div>
+      <p class="form-help">Drag a grip or use the arrows to move an exercise.</p>
+      <div class="order-status sr-only" role="status"></div><div class="order-list">${draft.moves.map((m, i) => orderRow(m, i, draft.moves.length, false)).join("")}</div>
+      <div class="form-foot end">${act("finish-order", "Done", "primary")}</div>`,
+      "session-order",
+    );
+    return;
+  }
   const moves = draft.moves
     .map((m, i) => {
       const prev = previousMove(m.name, draft.date, draft.id);
@@ -288,7 +332,7 @@ function renderWorkout() {
   openDialog(
     `<div class="modal-head"><h2 id="modal-title">${editing ? "Edit workout" : "Log workout"}</h2>${closeButton}</div>
     <form id="session-form"><div class="field-pair"><label>Workout name<input required name="title" maxlength="80" value="${esc(draft.title)}"></label>${dateField(draft.date)}</div>
-    <p class="form-help">Leave unused reps blank. Use 0 lb for bodyweight sets.</p><div id="moves">${moves}</div>
+    <p class="form-help">Leave unused reps blank. Use 0 lb for bodyweight sets.</p>${draft.moves.length > 1 ? '<button type="button" class="sub-button reorder-session" data-action="order-session">Reorder exercises</button>' : ""}<div id="moves">${moves}</div>
     <details class="add-move"><summary>+ Add exercise</summary><label>Exercise name<input id="custom-name" maxlength="80"></label>
     <label class="checkbox"><input id="custom-side" type="checkbox"> Count reps per side</label>
     <button type="button" class="sub-button" data-action="add-move">Add to workout</button></details>
@@ -316,14 +360,16 @@ function backupPanel() {
   openDialog(
     `<div class="modal-head"><h2 id="modal-title">Manage data</h2>${closeButton}</div><p class="form-help">Your journal is stored in this browser. Export a backup to keep a copy or move it to another device.</p>
     <div class="backup-actions">${act("export", "Export backup", "primary")}<label class="sub-button">Import backup<input type="file" id="import" accept=".json,application/json" class="sr-only"></label></div>
-    <p class="form-help">Import adds missing workouts and weigh-ins. Existing entries are kept.</p><div class="form-error" role="alert">${esc(backupError)}</div>`,
+    <p class="form-help">Import adds missing presets, workouts, and weigh-ins. Existing entries are kept.</p><div class="form-error" role="alert">${esc(backupError)}</div>`,
     "backup",
   );
 }
 function exportBackup() {
   const data = {
     format: "setline",
-    version: 1,
+    version: 2,
+    presets: J.presets(),
+    activePresetId: activePreset?.id || null,
     workouts: J.list("workout"),
     weights: J.list("weight"),
   };
@@ -343,14 +389,16 @@ async function importBackup(file) {
     const data = JSON.parse(await file.text());
     if (
       data.format !== "setline" ||
-      data.version !== 1 ||
+      ![1, 2].includes(data.version) ||
+      (data.version === 2 &&
+        (!Array.isArray(data.presets) || !data.presets.every(J.validPreset))) ||
       !Array.isArray(data.workouts) ||
       !Array.isArray(data.weights) ||
       !data.workouts.every(J.validWorkout) ||
       !data.weights.every(J.validWeight)
     )
       throw Error("Choose a valid Setline backup.");
-    let count = 0;
+    let count = data.version === 2 ? importPresets(data) : 0;
     for (const [type, entries] of [
       ["workout", data.workouts],
       ["weight", data.weights],
@@ -437,10 +485,12 @@ function saveWeight(form) {
   notice("Weigh-in saved · " + number(entry.lb) + " lb");
 }
 document.addEventListener("submit", (e) => {
-  if (!["session-form", "weight-form"].includes(e.target.id)) return;
+  if (!["session-form", "weight-form", "preset-form"].includes(e.target.id))
+    return;
   e.preventDefault();
   try {
     if (e.target.id === "session-form") saveWorkout();
+    else if (e.target.id === "preset-form") savePreset();
     else saveWeight(e.target);
   } catch {
     errorText(
@@ -449,6 +499,10 @@ document.addEventListener("submit", (e) => {
   }
 });
 modal.addEventListener("input", (e) => {
+  if (editor === "preset") {
+    updatePresetField(e.target);
+    return;
+  }
   if (editor !== "session") return;
   const field = e.target;
   if (field.dataset.field) {
@@ -480,7 +534,49 @@ document.addEventListener("click", (e) => {
     i = Number(button.dataset.index);
   try {
     switch (action) {
+      case "presets":
+        showPresets();
+        break;
+      case "select-preset":
+        choosePreset(id);
+        break;
+      case "new-preset":
+        openPresetEditor();
+        break;
+      case "edit-preset":
+        openPresetEditor(id);
+        break;
+      case "edit-active":
+        openPresetEditor(activePreset?.id);
+        break;
+      case "duplicate-preset":
+        duplicatePreset();
+        break;
+      case "delete-preset":
+        deletePreset();
+        break;
+      case "add-preset-move":
+        addPresetMove();
+        break;
+      case "toggle-preset-move":
+        togglePresetMove(i);
+        break;
+      case "remove-preset-move":
+        removePresetMove(i);
+        break;
+      case "order-session":
+        orderingSession = true;
+        renderWorkout();
+        break;
+      case "finish-order":
+        returnToWorkout();
+        break;
       case "close":
+        if (editor === "session-order") {
+          returnToWorkout();
+          break;
+        }
+        if (editor === "preset" && !canLeavePreset()) break;
         closeDialog();
         break;
       case "workout":
@@ -580,6 +676,32 @@ document.addEventListener("click", (e) => {
       "Could not access browser storage. Keep this tab open and try again.",
     );
   }
+});
+dialog.addEventListener("cancel", (event) => {
+  if (editor === "preset" && !canLeavePreset()) event.preventDefault();
+  if (editor === "session-order" && !modal.querySelector(".is-dragging")) {
+    event.preventDefault();
+    returnToWorkout();
+  }
+});
+bindExerciseOrdering(modal, (from, to) => {
+  const editingPreset = editor === "preset";
+  if (!editingPreset && editor !== "session-order") return;
+  const moves = editingPreset ? presetDraft.moves : draft.moves;
+  const [move] = moves.splice(from, 1);
+  moves.splice(to, 0, move);
+  const scroll = dialog.scrollTop;
+  if (editingPreset) renderPresetEditor();
+  else {
+    saveDraft();
+    renderWorkout();
+  }
+  dialog.scrollTop = scroll;
+  const handle = modal.querySelector(`[data-order-index="${to}"] .order-grip`);
+  handle.focus({ preventScroll: true });
+  handle.scrollIntoView({ block: "nearest" });
+  modal.querySelector(".order-status").textContent =
+    (move.name || "Exercise") + " moved to position " + (to + 1) + ".";
 });
 window.addEventListener("hashchange", () => {
   draw();

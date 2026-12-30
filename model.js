@@ -20,6 +20,14 @@ const Journal = (() => {
     },
   ];
   const pad = (n) => String(n).padStart(2, "0");
+  const starter = {
+    id: "full-body",
+    title: "Full body strength",
+    schedule: "Mon / Wed / Fri",
+    moves: routine,
+  };
+  const sessionDraftKey = (id) =>
+    id === starter.id ? "draft.new" : "draft.preset." + id;
   function dateKey(d = new Date()) {
     return [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join("-");
   }
@@ -58,18 +66,60 @@ const Journal = (() => {
       if (key.startsWith(prefix + type + "."))
         records.push(JSON.parse(localStorage.getItem(key)));
     }
+    if (type === "preset")
+      return records.sort(
+        (a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id),
+      );
     return records.sort(
       (a, b) =>
         b.date.localeCompare(a.date) ||
         (b.saved || "").localeCompare(a.saved || ""),
     );
   }
-  function newSession() {
+  function presets() {
+    if (!get("presets-initialized")) {
+      if (!get("preset." + starter.id)) put("preset." + starter.id, starter);
+      put("presets-initialized", true);
+    }
+    return list("preset");
+  }
+  function validPreset(p) {
+    return (
+      p &&
+      typeof p.id === "string" &&
+      /^[\w-]{1,80}$/.test(p.id) &&
+      typeof p.title === "string" &&
+      p.title.trim().length > 0 &&
+      p.title.length <= 80 &&
+      (p.schedule === undefined ||
+        (typeof p.schedule === "string" && p.schedule.length <= 48)) &&
+      Array.isArray(p.moves) &&
+      p.moves.length > 0 &&
+      p.moves.every(
+        (m) =>
+          m &&
+          typeof m.name === "string" &&
+          m.name.trim().length > 0 &&
+          m.name.length <= 80 &&
+          Number.isInteger(m.count) &&
+          m.count >= 1 &&
+          m.count <= 99 &&
+          typeof m.target === "string" &&
+          m.target.length <= 32 &&
+          Number.isFinite(m.load) &&
+          m.load >= 0 &&
+          m.load <= 9999 &&
+          [1, 2].includes(m.sides),
+      )
+    );
+  }
+  function newSession(preset = starter) {
     return {
       id: crypto.randomUUID(),
-      title: "Full body strength",
+      title: preset.title,
+      presetId: preset.id,
       date: dateKey(),
-      moves: routine.map((m) => ({
+      moves: preset.moves.map((m) => ({
         name: m.name,
         sides: m.sides,
         target: m.target,
@@ -142,7 +192,10 @@ const Journal = (() => {
   }
   return {
     prefix,
-    routine,
+    starter,
+    presets,
+    validPreset,
+    sessionDraftKey,
     dateKey,
     asDate,
     shift,
