@@ -103,8 +103,8 @@ function weekCard() {
       })
       .join("")}</div></section>`;
 }
-function stat(label, value, unit, sub, symbol, style = "") {
-  return `<section class="stat card ${style}"><div class="stat-label"><i>${icon(symbol, 16)}</i><h2>${label}</h2></div><div class="metric">${value}<small>${unit}</small></div><div class="stat-sub">${sub}</div></section>`;
+function stat(label, value, unit, sub, symbol) {
+  return `<section class="stat card"><div class="stat-label"><i>${icon(symbol, 16)}</i><h2>${label}</h2></div><div class="metric">${value}<small>${unit}</small></div><div class="stat-sub">${sub}</div></section>`;
 }
 function activity() {
   const today = J.dateKey(),
@@ -149,12 +149,12 @@ function overview() {
   return (
     pageHead("Training overview") +
     `<div class="lead-grid"><section class="hero">
-    <img id="terrain" src="./assets/ridgeline.webp" alt=""><div class="hero-info"><div class="eyebrow"><span class="lime-line"></span> Current routine</div>
+    <img id="terrain" src="./assets/ridgeline.webp" alt=""><div class="hero-info"><div class="eyebrow"><span class="eyebrow-line"></span> Current routine</div>
     <h2>Full body strength</h2><p>4 exercises <span>·</span> 11 sets <span>·</span> Mon / Wed / Fri</p>
     ${act("workout", (hasDraft ? "Resume workout" : "Start workout") + " " + icon("arrow", 17), "primary")}</div></section>${weekCard()}</div>
-    <div class="stats">${stat("Weekly streak", J.streak(workouts), "wk", "Consecutive weeks trained", "flame", "warm")}
-    ${stat("Total reps", number(sum), "", "Across all workouts", "reps", "purple")}
-    ${stat("Body weight", current ? number(current.lb) : "—", "lb", current ? "Last logged " + fmtDate(current.date) : "Awaiting first weigh-in", "scale", "blue")}</div>
+    <div class="stats">${stat("Weekly streak", J.streak(workouts), "wk", "Consecutive weeks trained", "flame")}
+    ${stat("Total reps", number(sum), "", "Across all workouts", "reps")}
+    ${stat("Body weight", current ? number(current.lb) : "—", "lb", current ? "Last logged " + fmtDate(current.date) : "Awaiting first weigh-in", "scale")}</div>
     <div class="bottom-grid">${activity()}<section class="card routine-card"><div class="section-title"><h2>Your routine</h2><span class="micro">Full body</span></div>${routineRows()}</section></div>`
   );
 }
@@ -199,7 +199,7 @@ function weightChart() {
   ]);
   const line = pts.map((p) => p.join(",")).join(" ");
   return `<div class="trend-summary"><div class="metric">${number(data.at(-1).lb)}<small>lb</small></div><span>${number(data.length)} weigh-ins shown</span></div>
-    <svg class="weight-chart" viewBox="0 0 720 128" role="img" aria-label="Weight trend from ${number(vals[0])} to ${number(vals.at(-1))} pounds"><path d="M20 20h680M20 65h680M20 110h680" stroke="#343b34" fill="none" stroke-dasharray="3 6"/><polygon points="20,125 ${line} 700,125" fill="#d0fa70" opacity=".07"/><polyline points="${line}" fill="none" stroke="#cafa73" stroke-width="3"/>${pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#cafa73"><title>${data[i].date}: ${data[i].lb} lb</title></circle>`).join("")}</svg>
+    <svg class="weight-chart" viewBox="0 0 720 128" role="img" aria-label="Weight trend from ${number(vals[0])} to ${number(vals.at(-1))} pounds"><path d="M20 20h680M20 65h680M20 110h680" stroke="var(--line)" fill="none" stroke-dasharray="3 6"/><polygon points="20,125 ${line} 700,125" fill="currentColor" opacity=".07"/><polyline points="${line}" fill="none" stroke="currentColor" stroke-width="3"/>${pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3.5" fill="currentColor"><title>${data[i].date}: ${data[i].lb} lb</title></circle>`).join("")}</svg>
     <div class="chart-range"><span>${fmtDate(data[0].date)}</span><span>${fmtDate(data.at(-1).date)}</span></div>`;
 }
 function weightPage() {
