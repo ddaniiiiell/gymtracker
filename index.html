@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101312" />
+    <meta
+      name="description"
+      content="A personal workout journal for logging sets, reps, and body weight."
+    />
+    <title>Setline — Training journal</title>
+    <link rel="icon" href="./assets/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./model.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="mast-inner">
+        <a href="#overview" class="brand" aria-label="Setline overview"
+          ><img src="./assets/mark.svg" alt="" />Setline</a
+        >
+        <nav class="tabs" aria-label="Main navigation">
+          <a href="#overview" data-page="overview">Overview</a>
+          <a href="#training" data-page="training">Training log</a>
+          <a href="#weight" data-page="weight">Body weight</a>
+        </nav>
+        <button class="header-log" data-action="weigh">
+          <span aria-hidden="true">＋</span> Log weight
+        </button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"></main>
+    <footer>
+      <span class="local-dot"></span> Stored in this browser
+      <button data-action="backup">Manage data ↗</button>
+    </footer>
+    <dialog id="modal" aria-labelledby="modal-title">
+      <div id="modal-content"></div>
+    </dialog>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <noscript>Enable JavaScript to log workouts in Setline.</noscript>
+  </body>
+</html>
