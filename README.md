@@ -12,7 +12,20 @@ The starter routine includes weighted push-ups, pistol squats, one-arm rows, and
 
 The weekly goal counts distinct training days toward three per week. A streak counts consecutive Monday–Sunday weeks with at least one workout. It stays active through the current week when the previous week was completed.
 
-Presets, workout history, unfinished sessions, and weigh-ins live in browser storage. Use **Manage data** to transfer saved presets, completed workouts, and weigh-ins via a JSON backup. Unfinished sessions stay on the original device. Clearing site data removes the local journal.
+## Private sync between your phone and Mac
+
+1. Create a dedicated [Supabase project](https://supabase.com/dashboard). Enable the Data API with the `public` schema exposed.
+2. Under **Authentication**, enable email/password sign-in. Turn off **Allow new users to sign up** and **Allow anonymous sign-ins**. In **Users → Add user → Create new user**, enter your own email and a password and select **Auto Confirm User**. Use these credentials for the tracker on both devices. [Supabase Auth settings](https://supabase.com/docs/guides/auth/general-configuration)
+3. In **SQL Editor → New query**, paste all of [supabase/setup.sql](supabase/setup.sql) and click **Run**. This creates the sync function and enables owner-only row-level security for reads and writes. You can rerun this script on the same project.
+4. Open the project's **Connect** dialog and copy its **Project URL** and **publishable key** into [sync-config.js](sync-config.js). The browser uses the key beginning with `sb_publishable_`. Keep your password, database credentials and secret keys out of the repo. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+5. Commit the tracker changes, including your configured `sync-config.js`, and push them to `main`. GitHub Pages serves the repository root. When deployment finishes, open [Setline](https://ddaniiiiell.github.io/gymtracker/) on both devices and sign in. On an iPhone using the home-screen app, sign in from that icon.
+6. To check sync, start a workout on your phone, enter reps in one set, and close the workout editor. Once the footer says **Synced**, open the tracker on your Mac and choose **Resume workout**. The set should already be filled in. **Manage data → Sync now** checks immediately on either device.
+
+The app syncs completed workouts, unfinished workout sessions, presets, the selected preset, and weigh-ins. Changes save in the signed-in browser immediately and upload when connected. The tracker checks for updates on return to the app and every 30 seconds while visible. You can continue logging in an open tracker during a connection loss. On a new device, the first sign-in and download need a connection.
+
+If both devices edit the same entry before exchanging changes, **Manage data** lets you compare versions and choose which to keep. Signing out removes the account's cached journal from that browser. If changes are pending, the app asks before discarding them.
+
+With both config values empty, Setline uses its original browser-only journal. A configured account starts with its own journal. Empty trackers need no migration. To bring over older local records, export them via **Manage data** before enabling sync and import them after signing in. JSON backups include presets, completed workouts, and weigh-ins.
 
 ## Development
 

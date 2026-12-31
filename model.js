@@ -1,6 +1,7 @@
 /* Each log has its own storage key so separate entries never overwrite each other. */
 const Journal = (() => {
   const prefix = "setline.v1.";
+  let accountStore = null;
   const routine = [
     { name: "Weighted push-up", target: "8–12", count: 3, load: 25, sides: 1 },
     { name: "Pistol squat", target: "4–6", count: 3, load: 0, sides: 2 },
@@ -52,19 +53,25 @@ const Journal = (() => {
     );
   }
   function get(key) {
-    return JSON.parse(localStorage.getItem(prefix + key) || "null");
+    return JSON.parse(accountStore ? accountStore.read(key) : localStorage.getItem(prefix + key));
   }
   function put(key, value) {
-    localStorage.setItem(prefix + key, JSON.stringify(value));
+    const body = JSON.stringify(value);
+    if (accountStore) accountStore.write(key, body);
+    else localStorage.setItem(prefix + key, body);
   }
   function remove(key) {
-    localStorage.removeItem(prefix + key);
+    if (accountStore) accountStore.write(key, null);
+    else localStorage.removeItem(prefix + key);
   }
   function list(type) {
     const records = [];
-    for (const key of Object.keys(localStorage)) {
-      if (key.startsWith(prefix + type + "."))
-        records.push(JSON.parse(localStorage.getItem(key)));
+    const keys = accountStore ? accountStore.keys() : Object.keys(localStorage)
+      .filter((key) => key.startsWith(prefix)).map((key) => key.slice(prefix.length));
+    for (const key of keys) {
+      if (!key.startsWith(type + ".")) continue;
+      const record = get(key);
+      if (record) records.push(record);
     }
     if (type === "preset")
       return records.sort(
@@ -191,6 +198,7 @@ const Journal = (() => {
     );
   }
   return {
+    useAccountStore(store) { accountStore = store; },
     prefix,
     starter,
     presets,

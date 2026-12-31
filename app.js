@@ -234,6 +234,7 @@ function weightPage() {
   );
 }
 function draw() {
+  if (CloudSync.phase !== "journal") return;
   try {
     presets = J.presets();
     const selectedId = J.get("active-preset");
@@ -356,13 +357,46 @@ function weightEditor(date) {
   const del = modal.querySelector("[data-action=delete-weight]");
   if (del) del.type = "button";
 }
+function syncDetails() {
+  const store = CloudSync.store;
+  if (!store) return "";
+  return `<section class="sync-account"><h3>Private sync</h3><p>${esc(CloudSync.email)}</p>
+    <p id="panel-status" role="status"></p><div id="sync-conflicts"></div>
+    <div class="backup-actions">${act("sync", "Sync now", "sub-button")}${act("sign-out", "Sign out", "muted-link")}</div></section>`;
+}
+function updateSyncStatus() {
+  const message = CloudSync.message;
+  document.querySelector("#sync-status").textContent = message;
+  if (["opening", "setup"].includes(CloudSync.phase))
+    document.querySelector("#account-message").textContent = message;
+  const status = modal.querySelector("#panel-status");
+  if (!status || !CloudSync.store) return;
+  status.textContent = message;
+  const target = modal.querySelector("#sync-conflicts");
+  const conflicts = CloudSync.store.pending().filter((r) => r.conflict);
+  // Preserve expanded comparisons and keyboard focus during background checks.
+  const signature = JSON.stringify(conflicts);
+  if (signature === target.dataset.signature) return;
+  target.dataset.signature = signature;
+  const describe = (body) => body === null ? "Deleted" : JSON.stringify(JSON.parse(body), null, 2);
+  target.innerHTML = conflicts.map((r) => {
+    const value = JSON.parse(r.body ?? r.conflict.body);
+    const name = value?.title || value?.value?.title || value?.date || r.key;
+    return `<section class="sync-conflict"><h3>${esc(name)}</h3><p>Both devices changed this entry. Choose the version to keep.</p>
+      <details><summary>Compare versions</summary><h4>This device</h4><pre>${esc(describe(r.body))}</pre>
+      <h4>Cloud</h4><pre>${esc(describe(r.conflict.body))}</pre></details>
+      <div class="backup-actions"><button class="sub-button" data-action="keep-local" data-id="${esc(r.key)}">Keep this device</button>
+      <button class="sub-button" data-action="keep-cloud" data-id="${esc(r.key)}">Use cloud</button></div></section>`;
+  }).join("");
+}
 function backupPanel() {
   openDialog(
-    `<div class="modal-head"><h2 id="modal-title">Manage data</h2>${closeButton}</div><p class="form-help">Your journal is stored in this browser. Export a backup to keep a copy or move it to another device.</p>
+    `<div class="modal-head"><h2 id="modal-title">Manage data</h2>${closeButton}</div>${syncDetails()}<p class="form-help">Export a JSON backup to keep a separate copy of your journal.</p>
     <div class="backup-actions">${act("export", "Export backup", "primary")}<label class="sub-button">Import backup<input type="file" id="import" accept=".json,application/json" class="sr-only"></label></div>
     <p class="form-help">Import adds missing presets, workouts, and weigh-ins. Existing entries are kept.</p><div class="form-error" role="alert">${esc(backupError)}</div>`,
     "backup",
   );
+  updateSyncStatus();
 }
 function exportBackup() {
   const data = {
@@ -386,7 +420,9 @@ function exportBackup() {
 async function importBackup(file) {
   if (!file) return;
   try {
+    const store = CloudSync.store;
     const data = JSON.parse(await file.text());
+    if (store !== CloudSync.store || CloudSync.phase !== "journal") return;
     if (
       data.format !== "setline" ||
       ![1, 2].includes(data.version) ||
@@ -452,7 +488,7 @@ function saveWorkout() {
   const existing = J.get("workout." + session.id);
   if ((existing ? JSON.stringify(existing) : null) !== originalRecord) {
     errorText(
-      "This workout changed in another tab. Close and reopen it to load the latest entry.",
+      "This workout changed elsewhere. Close and reopen it to load the latest entry.",
     );
     return;
   }
@@ -529,11 +565,28 @@ modal.addEventListener("change", (e) => {
 document.addEventListener("click", (e) => {
   const button = e.target.closest("[data-action]");
   if (!button) return;
+  if (CloudSync.phase !== "journal" &&
+      !["sync", "sign-out"].includes(button.dataset.action)) return;
   const action = button.dataset.action,
     id = button.dataset.id,
     i = Number(button.dataset.index);
   try {
     switch (action) {
+      case "sync":
+        CloudSync.sync();
+        break;
+      case "sign-out":
+        CloudSync.signOut().catch(() => {
+          const msg = "Could not sign out. Check your connection and try again.";
+          if (dialog.open) modal.querySelector("#panel-status").textContent = msg;
+          else document.querySelector("#account-message").textContent = msg;
+        });
+        break;
+      case "keep-local":
+      case "keep-cloud":
+        CloudSync.store.resolve(id, action === "keep-local");
+        draw();
+        break;
       case "presets":
         showPresets();
         break;
@@ -708,8 +761,59 @@ window.addEventListener("hashchange", () => {
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 });
+function refreshJournal(keys) {
+  if (CloudSync.phase !== "journal") return;
+  draw();
+  if (dialog.open && draftKey && keys.includes(draftKey)) {
+    closeDialog();
+    notice("This workout changed on another device or tab. Reopen it to see the latest sets.");
+  } else if (dialog.open && editor === "library") showPresets();
+}
 window.addEventListener("storage", (e) => {
-  if (!e.key || e.key.startsWith(J.prefix)) draw();
+  const store = CloudSync.store;
+  if (store && e.key?.startsWith(store.entries)) {
+    const key = e.key.slice(store.entries.length);
+    if (JSON.parse(e.oldValue)?.body !== JSON.parse(e.newValue)?.body) refreshJournal([key]);
+    updateSyncStatus();
+  } else if (!e.key || e.key.startsWith(J.prefix)) draw();
+});
+window.addEventListener("sync-data", (e) => refreshJournal(e.detail));
+window.addEventListener("sync-status", updateSyncStatus);
+window.addEventListener("sync-view", () => {
+  const phase = CloudSync.phase;
+  const locked = phase !== "journal";
+  document.body.classList.toggle("journal-locked", locked);
+  if (dialog.open) closeDialog();
+  if (locked) {
+    main.replaceChildren();
+    modal.replaceChildren();
+    document.title = "Setline · Private journal";
+    presets = []; workouts = []; weights = []; activePreset = null;
+  }
+  document.querySelector("#account-title").textContent =
+    phase === "login" ? "Sign in to your journal" :
+    phase === "setup" ? "Sync setup needed" : "Opening your journal…";
+  document.querySelector("#sign-in").hidden = phase !== "login";
+  document.querySelector("#opening-actions").hidden = phase !== "opening";
+  document.querySelector("#account-message").textContent = "";
+  document.querySelector("#sign-in").reset();
+  draw();
+});
+document.querySelector("#sign-in").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector("button");
+  const message = document.querySelector("#account-message");
+  button.disabled = true;
+  message.textContent = "Signing in…";
+  try {
+    await CloudSync.signIn(form.elements.email.value.trim(), form.elements.password.value);
+  } catch (error) {
+    message.textContent = error.code === "invalid_credentials" ? "Check your email and password." :
+      "Could not sign in. Check your connection and account settings.";
+  } finally {
+    button.disabled = false;
+  }
 });
 window.addEventListener("pageshow", draw);
-draw();
+CloudSync.start();

@@ -25,13 +25,16 @@
       href="./assets/apple-touch-icon.png"
     />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./style.css?v=3" />
-    <script defer src="./model.js?v=3"></script>
+    <link rel="stylesheet" href="./style.css?v=4" />
+    <script defer src="./model.js?v=4"></script>
+    <script defer src="./sync-config.js"></script>
+    <script defer src="./vendor/supabase-2.121.0.js"></script>
+    <script defer src="./sync.js?v=1"></script>
     <script defer src="./reorder.js?v=3"></script>
     <script defer src="./presets.js?v=3"></script>
-    <script defer src="./app.js?v=3"></script>
+    <script defer src="./app.js?v=4"></script>
   </head>
-  <body>
+  <body class="journal-locked">
     <header class="mast">
       <div class="mast-inner">
         <a href="#overview" class="brand" aria-label="Setline overview"
@@ -84,9 +87,22 @@
         </button>
       </div>
     </header>
+    <section id="account-gate" class="card" aria-labelledby="account-title">
+      <h1 id="account-title">Opening your journal…</h1>
+      <form id="sign-in" hidden>
+        <label>Email<input name="email" type="email" required autocomplete="username"></label>
+        <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+        <button class="primary" type="submit">Sign in</button>
+      </form>
+      <p id="account-message" role="status"></p>
+      <div id="opening-actions" hidden>
+        <button class="sub-button" data-action="sync">Retry sync</button>
+        <button class="muted-link" data-action="sign-out">Sign out</button>
+      </div>
+    </section>
     <main id="main" tabindex="-1"></main>
     <footer>
-      <span class="local-dot"></span> Stored in this browser
+      <span class="local-dot"></span> <span id="sync-status" role="status"></span>
       <button data-action="backup">Manage data ↗</button>
     </footer>
     <dialog id="modal" aria-labelledby="modal-title">

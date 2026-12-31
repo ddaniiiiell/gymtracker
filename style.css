@@ -1435,3 +1435,22 @@ input:not([type="checkbox"]):not([type="file"]) {
     gap: 0;
   }
 }
+
+#account-gate {
+  display: none;
+  width: min(400px, calc(100% - 32px));
+  margin: 9vh auto;
+  padding: 26px;
+}
+.journal-locked #account-gate { display: block; }
+.journal-locked :is(main, footer, .tabs, .header-log) { display: none; }
+#account-title { font: 600 32px/1.1 var(--head); margin-bottom: 18px; }
+#account-message:not(:empty), .sync-account p, .sync-conflict p {
+  margin: 10px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+#opening-actions button { margin-right: 10px; }
+.sync-account { border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.sync-conflict { border-top: 1px solid var(--line); padding-top: 14px; }
+.sync-conflict pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14em; overflow-y: auto; }
