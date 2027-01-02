@@ -40,6 +40,11 @@ const Journal = (() => {
     date.setDate(date.getDate() + days);
     return dateKey(date);
   }
+  function workoutDate(session, now = new Date()) {
+    if (session.date != null) return session.date;
+    const today = dateKey(now);
+    return now.getHours() < 3 ? shift(today, -1) : today;
+  }
   function monday(value) {
     return shift(value, -((asDate(value).getDay() + 6) % 7));
   }
@@ -125,7 +130,7 @@ const Journal = (() => {
       id: crypto.randomUUID(),
       title: preset.title,
       presetId: preset.id,
-      date: dateKey(),
+      date: null, // Use the day of saving until the user picks a date.
       moves: preset.moves.map((m) => ({
         name: m.name,
         sides: m.sides,
@@ -205,6 +210,7 @@ const Journal = (() => {
     validPreset,
     sessionDraftKey,
     dateKey,
+    workoutDate,
     asDate,
     shift,
     monday,

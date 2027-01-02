@@ -8,6 +8,8 @@ Choose **Presets → New preset** to name a routine and set its exercises, rep t
 
 Choose **Reorder exercises** inside a workout to change the order for that session. Each preset keeps its own unfinished workout, so you can switch routines and resume later.
 
+Workout days start at 3:00 a.m. local time. Saving at 2:00 a.m. Saturday logs the workout for Friday. You can also choose a date in the workout form.
+
 The starter routine includes weighted push-ups, pistol squats, one-arm rows, and single-leg Romanian deadlifts. You can add or remove exercises in a session. Enter completed reps and added weight for each set. For unilateral exercises, enter reps per side. Setline counts both sides toward the lifetime total.
 
 The weekly goal counts distinct training days toward three per week. A streak counts consecutive Monday–Sunday weeks with at least one workout. It stays active through the current week when the previous week was completed.

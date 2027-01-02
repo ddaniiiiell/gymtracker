@@ -312,9 +312,10 @@ function renderWorkout() {
     );
     return;
   }
+  const date = J.workoutDate(draft);
   const moves = draft.moves
     .map((m, i) => {
-      const prev = previousMove(m.name, draft.date, draft.id);
+      const prev = previousMove(m.name, date, draft.id);
       return `<fieldset class="edit-move" data-move="${i}"><legend>${esc(m.name)}</legend>
       <div class="exercise-meta">${m.target ? "Target " + esc(m.target) + " · " : ""}${m.sides === 2 ? "Enter reps per side" : "Enter completed reps"}</div>
       <div class="set-row row-label"><span>Set</span><span>Last time</span><span>Reps</span><span>Load (lb)</span></div>
@@ -332,7 +333,7 @@ function renderWorkout() {
     .join("");
   openDialog(
     `<div class="modal-head"><h2 id="modal-title">${editing ? "Edit workout" : "Log workout"}</h2>${closeButton}</div>
-    <form id="session-form"><div class="field-pair"><label>Workout name<input required name="title" maxlength="80" value="${esc(draft.title)}"></label>${dateField(draft.date)}</div>
+    <form id="session-form"><div class="field-pair"><label>Workout name<input required name="title" maxlength="80" value="${esc(draft.title)}"></label>${dateField(date)}</div>
     <p class="form-help">Leave unused reps blank. Use 0 lb for bodyweight sets.</p>${draft.moves.length > 1 ? '<button type="button" class="sub-button reorder-session" data-action="order-session">Reorder exercises</button>' : ""}<div id="moves">${moves}</div>
     <details class="add-move"><summary>+ Add exercise</summary><label>Exercise name<input id="custom-name" maxlength="80"></label>
     <label class="checkbox"><input id="custom-side" type="checkbox"> Count reps per side</label>
@@ -470,7 +471,9 @@ function errorText(message) {
 function saveWorkout() {
   const session = structuredClone(draft);
   session.title = session.title.trim();
-  session.saved = new Date().toISOString();
+  const now = new Date();
+  session.date = J.workoutDate(session, now);
+  session.saved = now.toISOString();
   session.moves = session.moves
     .map((m) => ({
       ...m,
@@ -495,7 +498,7 @@ function saveWorkout() {
   J.put("workout." + session.id, session);
   J.remove(draftKey);
   closeDialog();
-  notice("Workout saved · " + number(J.total(session)) + " reps");
+  notice("Workout saved for " + fmtDate(session.date) + " · " + number(J.total(session)) + " reps");
 }
 function saveWeight(form) {
   const data = new FormData(form),
